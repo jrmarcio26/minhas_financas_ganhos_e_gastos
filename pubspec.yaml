@@ -1,7 +1,10 @@
 name: minhas_financas_ganhos_e_gastos
-description: Sistema de controle financeiro pessoal em Dart.
+description: Aplicativo de controle financeiro pessoal para registrar ganhos e gastos.
 version: 1.0.0
-publish_to: 'none'
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
+
+dev_dependencies:
+  lints: ^3.0.0
+  test: ^1.25.0
