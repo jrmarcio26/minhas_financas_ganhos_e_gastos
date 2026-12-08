@@ -1,0 +1,7 @@
+name: minhas_financas_ganhos_e_gastos
+description: Sistema de controle financeiro pessoal em Dart.
+version: 1.0.0
+publish_to: 'none'
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
