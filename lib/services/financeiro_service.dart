@@ -1,3 +1,4 @@
+
 import '../models/movimentacao.dart';
 
 class ResumoFinanceiro {
@@ -40,134 +41,107 @@ class FinanceiroService {
     'Outros',
   ];
 
-  // ==========================================
-  // CONSULTAR CATEGORIAS
-  // ==========================================
-
   List<String> categoriasDe(TipoMovimentacao tipo) {
-    final lista = tipo == TipoMovimentacao.ganho
-        ? _categoriasGanhos
-        : _categoriasGastos;
+    if (tipo == TipoMovimentacao.ganho) {
+      return List.unmodifiable(_categoriasGanhos);
+    }
 
-    return List.unmodifiable(lista);
+    return List.unmodifiable(_categoriasGastos);
   }
 
-  // ==========================================
-  // ADICIONAR CATEGORIA
-  // ==========================================
-
-  bool adicionarCategoria(
+  void adicionarCategoria(
     TipoMovimentacao tipo,
-    String nome,
+    String categoria,
   ) {
-    final categoria = nome.trim();
+    final nome = categoria.trim();
 
-    if (categoria.isEmpty) return false;
+    if (nome.isEmpty) {
+      throw ArgumentError('O nome da categoria não pode ficar vazio.');
+    }
 
-    final lista = tipo == TipoMovimentacao.ganho
+    final categorias = tipo == TipoMovimentacao.ganho
         ? _categoriasGanhos
         : _categoriasGastos;
 
-    final existe = lista.any(
-      (item) => item.toLowerCase() == categoria.toLowerCase(),
-    );
-
-    if (existe) return false;
-
-    lista.add(categoria);
-
-    return true;
-  }
-
-  // ==========================================
-  // EXCLUIR CATEGORIA
-  // ==========================================
-
-  bool removerCategoria(
-    TipoMovimentacao tipo,
-    String nome,
-  ) {
-    final lista = tipo == TipoMovimentacao.ganho
-        ? _categoriasGanhos
-        : _categoriasGastos;
-
-    final categoria = lista.where(
+    final existe = categorias.any(
       (item) => item.toLowerCase() == nome.toLowerCase(),
-    ).firstOrNull;
-
-    if (categoria == null) return false;
-
-    // Não permite excluir categoria que possui registros.
-    final estaEmUso = _movimentacoes.any(
-      (item) =>
-          item.tipo == tipo &&
-          item.categoria.toLowerCase() == categoria.toLowerCase(),
     );
 
-    if (estaEmUso) return false;
+    if (existe) {
+      throw ArgumentError('Essa categoria já existe.');
+    }
 
-    lista.remove(categoria);
-
-    return true;
+    categorias.add(nome);
   }
 
-  // ==========================================
-  // CADASTRAR MOVIMENTAÇÃO
-  // ==========================================
+  void removerCategoria(
+    TipoMovimentacao tipo,
+    String categoria,
+  ) {
+    final categorias = tipo == TipoMovimentacao.ganho
+        ? _categoriasGanhos
+        : _categoriasGastos;
 
-  Movimentacao cadastrar({
-    required double valor,
+    final categoriaEmUso = _movimentacoes.any(
+      (movimentacao) =>
+          movimentacao.tipo == tipo &&
+          movimentacao.categoria == categoria,
+    );
+
+    if (categoriaEmUso) {
+      throw StateError(
+        'Não é possível excluir essa categoria, pois ela possui movimentações cadastradas.',
+      );
+    }
+
+    final indice = categorias.indexWhere(
+      (item) => item == categoria,
+    );
+
+    if (indice == -1) {
+      throw ArgumentError('Categoria não encontrada.');
+    }
+
+    categorias.removeAt(indice);
+  }
+
+  void cadastrar({
     required String descricao,
+    required double valor,
     required TipoMovimentacao tipo,
     required String categoria,
   }) {
+    if (descricao.trim().isEmpty) {
+      throw ArgumentError('A descrição não pode ficar vazia.');
+    }
+
     if (!valor.isFinite || valor <= 0) {
-      throw ArgumentError(
-        'O valor deve ser positivo e finito.',
-      );
+      throw ArgumentError('O valor deve ser maior que zero.');
     }
 
-    if (descricao.trim().isEmpty ||
-        categoria.trim().isEmpty) {
-      throw ArgumentError(
-        'Descrição e categoria são obrigatórias.',
-      );
-    }
+    final categorias = tipo == TipoMovimentacao.ganho
+        ? _categoriasGanhos
+        : _categoriasGastos;
 
-    final categorias = categoriasDe(tipo);
-
-    final categoriaValida = categorias.any(
-      (item) => item.toLowerCase() == categoria.trim().toLowerCase(),
-    );
-
-    if (!categoriaValida) {
-      throw ArgumentError('Categoria não cadastrada.');
+    if (!categorias.contains(categoria)) {
+      throw ArgumentError('Categoria inválida.');
     }
 
     final movimentacao = Movimentacao(
-      id: _proximoId++,
+      id: _proximoId,
       descricao: descricao.trim(),
       valor: valor,
       tipo: tipo,
-      categoria: categoria.trim(),
+      categoria: categoria,
     );
 
     _movimentacoes.add(movimentacao);
-
-    return movimentacao;
+    _proximoId++;
   }
-
-  // ==========================================
-  // CONSULTAR MOVIMENTAÇÕES
-  // ==========================================
 
   List<Movimentacao> listar() {
     return List.unmodifiable(_movimentacoes);
   }
-
-  // ==========================================
-  // FILTRAR POR TIPO
-  // ==========================================
 
   List<Movimentacao> filtrarPorTipo(
     TipoMovimentacao tipo,
@@ -177,67 +151,52 @@ class FinanceiroService {
         .toList();
   }
 
-  // ==========================================
-  // FILTRAR POR CATEGORIA
-  // ==========================================
-
   List<Movimentacao> filtrarPorCategoria(
     String categoria,
   ) {
     return _movimentacoes
-        .where(
-          (item) =>
-              item.categoria.toLowerCase() ==
-              categoria.trim().toLowerCase(),
-        )
+        .where((item) => item.categoria == categoria)
         .toList();
   }
-
-  // ==========================================
-  // REMOVER MOVIMENTAÇÃO
-  // ==========================================
 
   bool remover(int id) {
     final indice = _movimentacoes.indexWhere(
       (item) => item.id == id,
     );
 
-    if (indice == -1) return false;
+    if (indice == -1) {
+      return false;
+    }
 
     _movimentacoes.removeAt(indice);
-
     return true;
   }
 
-  // ==========================================
-  // RESUMO FINANCEIRO
-  // ==========================================
-
   ResumoFinanceiro calcularResumo() {
-    double ganhos = 0;
-    double gastos = 0;
+    double totalGanhos = 0;
+    double totalGastos = 0;
 
-    final Map<String, double> porCategoria = {};
+    final Map<String, double> gastosPorCategoria = {};
 
-    for (final item in _movimentacoes) {
-      if (item.tipo == TipoMovimentacao.ganho) {
-        ganhos += item.valor;
+    for (final movimentacao in _movimentacoes) {
+      if (movimentacao.tipo == TipoMovimentacao.ganho) {
+        totalGanhos += movimentacao.valor;
       } else {
-        gastos += item.valor;
+        totalGastos += movimentacao.valor;
 
-        porCategoria.update(
-          item.categoria,
-          (atual) => atual + item.valor,
-          ifAbsent: () => item.valor,
+        gastosPorCategoria.update(
+          movimentacao.categoria,
+          (valorAtual) => valorAtual + movimentacao.valor,
+          ifAbsent: () => movimentacao.valor,
         );
       }
     }
 
     return ResumoFinanceiro(
-      totalGanhos: ganhos,
-      totalGastos: gastos,
-      saldo: ganhos - gastos,
-      gastosPorCategoria: porCategoria,
+      totalGanhos: totalGanhos,
+      totalGastos: totalGastos,
+      saldo: totalGanhos - totalGastos,
+      gastosPorCategoria: gastosPorCategoria,
     );
   }
 }
