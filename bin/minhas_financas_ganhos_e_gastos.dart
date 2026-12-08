@@ -11,6 +11,7 @@ Future<void> main() async {
 
   do {
     exibirMenu();
+
     stdout.write('Escolha uma opção: ');
     opcao = stdin.readLineSync() ?? '';
 
@@ -50,13 +51,12 @@ Future<void> main() async {
       default:
         print('\nOpção inválida. Tente novamente.');
     }
-
-    if (opcao != '0') {
-      print('\nPressione ENTER para continuar.');
-      stdin.readLineSync();
-    }
   } while (opcao != '0');
 }
+
+// ==========================================
+// MENU PRINCIPAL
+// ==========================================
 
 void exibirMenu() {
   print('\n======================================');
@@ -72,6 +72,10 @@ void exibirMenu() {
   print('[0] Sair');
   print('======================================');
 }
+
+// ==========================================
+// CADASTRAR GANHOS E GASTOS
+// ==========================================
 
 void cadastrarMovimentacao(TipoMovimentacao tipo) {
   final nomeTipo =
@@ -154,6 +158,10 @@ String? selecionarCategoria(TipoMovimentacao tipo) {
   }
 }
 
+// ==========================================
+// CONSULTAR MOVIMENTAÇÕES
+// ==========================================
+
 void consultarMovimentacoes() {
   print('\n========== MOVIMENTAÇÕES ==========');
 
@@ -181,6 +189,10 @@ void exibirMovimentacao(Movimentacao item) {
   print('Categoria: ${item.categoria}');
   print('Valor: ${formatarMoeda(item.valor)}');
 }
+
+// ==========================================
+// FILTRAR MOVIMENTAÇÕES
+// ==========================================
 
 void filtrarMovimentacoes() {
   print('\n========== FILTRAR MOVIMENTAÇÕES ==========');
@@ -274,6 +286,10 @@ void exibirResultadoFiltro(List<Movimentacao> resultado) {
   }
 }
 
+// ==========================================
+// REMOVER MOVIMENTAÇÕES
+// ==========================================
+
 void removerMovimentacao() {
   print('\n========== REMOVER MOVIMENTAÇÃO ==========');
   print('[1] Remover Ganho');
@@ -340,6 +356,10 @@ void removerMovimentacao() {
         : 'Não foi possível remover a movimentação.',
   );
 }
+
+// ==========================================
+// GERENCIAR CATEGORIAS
+// ==========================================
 
 void gerenciarCategorias() {
   print('\n========== GERENCIAR CATEGORIAS ==========');
@@ -456,6 +476,10 @@ void excluirCategoria(TipoMovimentacao tipo) {
   }
 }
 
+// ==========================================
+// RESUMO FINANCEIRO
+// ==========================================
+
 Future<void> exibirResumoFinanceiro() async {
   print('\n========== RESUMO FINANCEIRO ==========');
   print('Calculando resumo...');
@@ -484,6 +508,10 @@ Future<void> exibirResumoFinanceiro() async {
   }
 }
 
+// ==========================================
+// FORMATAR VALORES EM REAIS
+// ==========================================
+
 String formatarMoeda(double valor) {
   final partes = valor.toStringAsFixed(2).split('.');
 
@@ -504,3 +532,4 @@ String formatarMoeda(double valor) {
 
   return 'R\$ ${buffer.toString()},$decimal';
 }
+
