@@ -304,7 +304,7 @@ void removerMovimentacao() {
     return;
   }
 
-  stdout.write('Confirma a remoção? (s=sim, n=não): ');
+  stdout.write('REMOVER? (s=sim, n=não): ');
   final confirmacao = stdin.readLineSync()?.toLowerCase();
 
   if (confirmacao != 's') {
@@ -424,7 +424,7 @@ void excluirCategoria(TipoMovimentacao tipo) {
 
   final categoria = categorias[opcao - 1];
 
-  stdout.write('Confirma a exclusão de "$categoria"? (s/n): ');
+  stdout.write('EXCLUIR "$categoria"? (s=sim, n=não): ');
   final confirmacao = stdin.readLineSync()?.toLowerCase();
 
   if (confirmacao != 's') {
