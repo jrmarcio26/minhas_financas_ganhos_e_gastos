@@ -1,3 +1,4 @@
+
 import 'dart:io';
 
 import 'package:minhas_financas_ganhos_e_gastos/models/movimentacao.dart';
@@ -6,75 +7,61 @@ import 'package:minhas_financas_ganhos_e_gastos/services/financeiro_service.dart
 final FinanceiroService financeiro = FinanceiroService();
 
 Future<void> main() async {
-  print('\n================================================');
-  print('              MINHAS FINANÇAS');
-  print('               GANHOS E GASTOS');
-  print('================================================');
-  print(' Bem-vindo! Cuide bem do seu dinheiro!');
-  print('================================================');
+  String opcao;
 
-  while (true) {
-    try {
-      exibirMenu();
+  do {
+    exibirMenu();
+    stdout.write('Escolha uma opção: ');
+    opcao = stdin.readLineSync() ?? '';
 
-      stdout.write('Escolha uma opção: ');
-      final opcao = stdin.readLineSync()?.trim();
+    switch (opcao) {
+      case '1':
+        cadastrarMovimentacao(TipoMovimentacao.ganho);
+        break;
 
-      switch (opcao) {
-        case '1':
-          cadastrarMovimentacao(TipoMovimentacao.ganho);
-          break;
+      case '2':
+        cadastrarMovimentacao(TipoMovimentacao.gasto);
+        break;
 
-        case '2':
-          cadastrarMovimentacao(TipoMovimentacao.gasto);
-          break;
+      case '3':
+        consultarMovimentacoes();
+        break;
 
-        case '3':
-          consultarMovimentacoes();
-          break;
+      case '4':
+        filtrarMovimentacoes();
+        break;
 
-        case '4':
-          filtrarMovimentacoes();
-          break;
+      case '5':
+        removerMovimentacao();
+        break;
 
-        case '5':
-          removerMovimentacao();
-          break;
+      case '6':
+        gerenciarCategorias();
+        break;
 
-        case '6':
-          gerenciarCategorias();
-          break;
+      case '7':
+        await exibirResumoFinanceiro();
+        break;
 
-        case '7':
-          await consultarResumo();
-          break;
+      case '0':
+        print('\nEncerrando o programa...');
+        break;
 
-        case '8':
-          await sugestaoAoMeuPerfil();
-          break;
-
-        case '0':
-          print('\nObrigado por utilizar Minhas Finanças!');
-          return;
-
-        default:
-          print('\nOpção inválida.');
-      }
-    } catch (erro) {
-      print('\nErro na operação: $erro');
+      default:
+        print('\nOpção inválida. Tente novamente.');
     }
-  }
+
+    if (opcao != '0') {
+      print('\nPressione ENTER para continuar.');
+      stdin.readLineSync();
+    }
+  } while (opcao != '0');
 }
 
-// ==========================================
-// MENU PRINCIPAL
-// ==========================================
-
 void exibirMenu() {
-  print('\n================================================');
-  print('                 MENU PRINCIPAL');
-  print('================================================');
-
+  print('\n======================================');
+  print('     MINHAS FINANÇAS: GANHOS E GASTOS');
+  print('======================================');
   print('[1] Cadastrar Ganho');
   print('[2] Cadastrar Gasto');
   print('[3] Consultar Movimentações');
@@ -82,15 +69,9 @@ void exibirMenu() {
   print('[5] Remover Movimentação');
   print('[6] Gerenciar Categorias');
   print('[7] Resumo Financeiro');
-  print('[8] Sugestões ao Meu Perfil');
   print('[0] Sair');
-
-  print('================================================');
+  print('======================================');
 }
-
-// ==========================================
-// CADASTRAR GANHO OU GASTO
-// ==========================================
 
 void cadastrarMovimentacao(TipoMovimentacao tipo) {
   final nomeTipo =
@@ -98,13 +79,10 @@ void cadastrarMovimentacao(TipoMovimentacao tipo) {
 
   print('\n========== CADASTRAR $nomeTipo ==========');
 
-  final valor = solicitarValor();
+  final valor = lerValor();
 
-  final descricao = solicitarTexto(
-    tipo == TipoMovimentacao.ganho
-        ? 'Descrição do ganho: '
-        : 'Descrição do gasto: ',
-  );
+  stdout.write('Descrição: ');
+  final descricao = stdin.readLineSync() ?? '';
 
   final categoria = selecionarCategoria(tipo);
 
@@ -113,117 +91,57 @@ void cadastrarMovimentacao(TipoMovimentacao tipo) {
     return;
   }
 
-  final movimentacao = financeiro.cadastrar(
-    valor: valor,
-    descricao: descricao,
-    tipo: tipo,
-    categoria: categoria,
-  );
+  try {
+    financeiro.cadastrar(
+      descricao: descricao,
+      valor: valor,
+      tipo: tipo,
+      categoria: categoria,
+    );
 
-  print('\n$nomeTipo cadastrado com sucesso!');
-  print('ID: ${movimentacao.id}');
-  print('Valor: ${formatarReais(movimentacao.valor)}');
-  print('Descrição: ${movimentacao.descricao}');
-  print('Categoria: ${movimentacao.categoria}');
+    print('\n$nomeTipo cadastrado com sucesso!');
+  } catch (erro) {
+    print('\nErro ao cadastrar: $erro');
+  }
 }
 
-// ==========================================
-// VALIDAR VALOR
-// ==========================================
-
-double solicitarValor() {
+double lerValor() {
   while (true) {
     stdout.write('Valor (R\$): ');
 
-    final entrada = stdin.readLineSync()?.trim();
+    final entrada = stdin.readLineSync() ?? '';
 
-    if (entrada == null || entrada.isEmpty) {
-      print('O valor não pode ficar vazio.');
-      continue;
-    }
-
-    final semSimbolo = entrada
-        .replaceAll('R\$', '')
-        .replaceAll(' ', '');
-
-    final normalizado = semSimbolo.contains(',')
-        ? semSimbolo.replaceAll('.', '').replaceAll(',', '.')
-        : semSimbolo;
-
-    try {
-      final valor = double.parse(normalizado);
-
-      if (valor.isFinite && valor > 0) {
-        return valor;
-      }
-
-      print('Digite um valor positivo e finito.');
-    } on FormatException {
-      print('Valor inválido. Exemplo: 150,50');
-    }
-  }
-}
-
-// ==========================================
-// SOLICITAR TEXTO
-// ==========================================
-
-String solicitarTexto(String mensagem) {
-  while (true) {
-    stdout.write(mensagem);
-
-    final texto = stdin.readLineSync()?.trim();
-
-    if (texto != null && texto.isNotEmpty) {
-      return texto;
-    }
-
-    print('Este campo não pode ficar vazio.');
-  }
-}
-
-// ==========================================
-// SELECIONAR CATEGORIA
-// ==========================================
-
-String? selecionarCategoria(TipoMovimentacao tipo) {
-  while (true) {
-    final categorias = financeiro.categoriasDe(tipo);
-
-    print('\nSelecione a categoria:');
-
-    for (var i = 0; i < categorias.length; i++) {
-      print('[${i + 1}] ${categorias[i]}');
-    }
-
-    print('[${categorias.length + 1}] Adicionar Categoria');
-    print('[0] Voltar');
-
-    stdout.write('Escolha uma opção: ');
-
-    final opcao = int.tryParse(
-      stdin.readLineSync()?.trim() ?? '',
+    final valor = double.tryParse(
+      entrada.trim().replaceAll(',', '.'),
     );
 
-    if (opcao == 0) return null;
+    if (valor != null && valor.isFinite && valor > 0) {
+      return valor;
+    }
 
-    if (opcao == categorias.length + 1) {
-      final novaCategoria = solicitarTexto(
-        'Nome da nova categoria: ',
-      );
+    print('Valor inválido. Digite um número maior que zero.');
+  }
+}
 
-      final adicionada = financeiro.adicionarCategoria(
-        tipo,
-        novaCategoria,
-      );
+String? selecionarCategoria(TipoMovimentacao tipo) {
+  final categorias = financeiro.categoriasDe(tipo);
 
-      if (adicionada) {
-        print('Categoria adicionada com sucesso!');
-      } else {
-        print('Essa categoria já existe.');
-      }
+  print('\nCategorias disponíveis:');
 
-      continue;
+  for (int i = 0; i < categorias.length; i++) {
+    print('[${i + 1}] ${categorias[i]}');
+  }
+
+  print('[0] Cancelar');
+
+  while (true) {
+    stdout.write('Escolha a categoria: ');
+    final entrada = stdin.readLineSync() ?? '';
+
+    final opcao = int.tryParse(entrada);
+
+    if (opcao == 0) {
+      return null;
     }
 
     if (opcao != null &&
@@ -236,115 +154,8 @@ String? selecionarCategoria(TipoMovimentacao tipo) {
   }
 }
 
-// ==========================================
-// GERENCIAR CATEGORIAS
-// ==========================================
-
-void gerenciarCategorias() {
-  while (true) {
-    print('\n========== GERENCIAR CATEGORIAS ==========');
-
-    print('[1] Gerenciar categorias de Ganhos');
-    print('[2] Gerenciar categorias de Gastos');
-    print('[0] Voltar');
-
-    stdout.write('Escolha uma opção: ');
-
-    final opcao = stdin.readLineSync()?.trim();
-
-    if (opcao == '0') return;
-
-    late final TipoMovimentacao tipo;
-
-    if (opcao == '1') {
-      tipo = TipoMovimentacao.ganho;
-    } else if (opcao == '2') {
-      tipo = TipoMovimentacao.gasto;
-    } else {
-      print('Opção inválida.');
-      continue;
-    }
-
-    gerenciarCategoriaTipo(tipo);
-  }
-}
-
-void gerenciarCategoriaTipo(TipoMovimentacao tipo) {
-  while (true) {
-    final nomeTipo =
-        tipo == TipoMovimentacao.ganho ? 'GANHOS' : 'GASTOS';
-
-    print('\n========== CATEGORIAS DE $nomeTipo ==========');
-
-    final categorias = financeiro.categoriasDe(tipo);
-
-    if (categorias.isEmpty) {
-      print('Nenhuma categoria cadastrada.');
-    } else {
-      for (var i = 0; i < categorias.length; i++) {
-        print('[${i + 1}] ${categorias[i]}');
-      }
-    }
-
-    print('\n[A] Adicionar categoria');
-    print('[E] Excluir categoria');
-    print('[0] Voltar');
-
-    stdout.write('Escolha uma opção: ');
-
-    final opcao = stdin.readLineSync()?.trim().toUpperCase();
-
-    if (opcao == '0') return;
-
-    if (opcao == 'A') {
-      final nome = solicitarTexto('Nome da nova categoria: ');
-
-      if (financeiro.adicionarCategoria(tipo, nome)) {
-        print('Categoria "$nome" adicionada com sucesso!');
-      } else {
-        print('Categoria já existente ou nome inválido.');
-      }
-    } else if (opcao == 'E') {
-      if (categorias.isEmpty) {
-        print('Não há categorias para excluir.');
-        continue;
-      }
-
-      stdout.write('Digite o número da categoria que deseja excluir: ');
-
-      final numero = int.tryParse(
-        stdin.readLineSync()?.trim() ?? '',
-      );
-
-      if (numero == null ||
-          numero < 1 ||
-          numero > categorias.length) {
-        print('Número inválido.');
-        continue;
-      }
-
-      final nome = categorias[numero - 1];
-
-      if (financeiro.removerCategoria(tipo, nome)) {
-        print('Categoria "$nome" excluída com sucesso!');
-      } else {
-        print(
-          'Não foi possível excluir "$nome". '
-          'Ela possui movimentações cadastradas.',
-        );
-      }
-    } else {
-      print('Opção inválida.');
-    }
-  }
-}
-
-// ==========================================
-// CONSULTAR MOVIMENTAÇÕES
-// ==========================================
-
 void consultarMovimentacoes() {
-  print('\n========== MOVIMENTAÇÕES CADASTRADAS ==========');
+  print('\n========== MOVIMENTAÇÕES ==========');
 
   final movimentacoes = financeiro.listar();
 
@@ -354,141 +165,132 @@ void consultarMovimentacoes() {
   }
 
   for (final item in movimentacoes) {
-    imprimirMovimentacao(item);
+    exibirMovimentacao(item);
   }
-
-  print('================================================');
 }
 
-void imprimirMovimentacao(Movimentacao item) {
-  final tipo =
-      item.tipo == TipoMovimentacao.ganho ? 'GANHO' : 'GASTO';
+void exibirMovimentacao(Movimentacao item) {
+  final tipo = item.tipo == TipoMovimentacao.ganho
+      ? 'GANHO'
+      : 'GASTO';
 
-  print('------------------------------------------------');
-  print('ID: ${item.id} | $tipo');
-  print('Valor: ${formatarReais(item.valor)}');
+  print('--------------------------------------');
+  print('ID: ${item.id}');
+  print('Tipo: $tipo');
   print('Descrição: ${item.descricao}');
   print('Categoria: ${item.categoria}');
+  print('Valor: ${formatarMoeda(item.valor)}');
 }
-
-void imprimirMovimentacaoResumida(Movimentacao item) {
-  final tipo =
-      item.tipo == TipoMovimentacao.ganho ? 'GANHO' : 'GASTO';
-
-  print('------------------------------------------------');
-  print('ID: ${item.id} | $tipo');
-  print('Valor: ${formatarReais(item.valor)}');
-  print('Categoria: ${item.categoria}');
-}
-
-// ==========================================
-// FILTRAR MOVIMENTAÇÕES
-// ==========================================
 
 void filtrarMovimentacoes() {
   print('\n========== FILTRAR MOVIMENTAÇÕES ==========');
-
-  print('[1] Por Ganho');
-  print('[2] Por Gasto');
+  print('[1] Mostrar Ganhos');
+  print('[2] Mostrar Gastos');
+  print('[3] Filtrar por Categoria');
+  print('[4] Mostrar Todas');
   print('[0] Voltar');
 
   stdout.write('Escolha uma opção: ');
+  final opcao = stdin.readLineSync() ?? '';
 
-  final opcao = stdin.readLineSync()?.trim();
+  List<Movimentacao> resultado;
 
-  if (opcao == '0') return;
+  switch (opcao) {
+    case '1':
+      resultado = financeiro.filtrarPorTipo(
+        TipoMovimentacao.ganho,
+      );
+      break;
 
-  late final TipoMovimentacao tipo;
+    case '2':
+      resultado = financeiro.filtrarPorTipo(
+        TipoMovimentacao.gasto,
+      );
+      break;
+
+    case '3':
+      filtrarPorCategoria();
+      return;
+
+    case '4':
+      resultado = financeiro.listar();
+      break;
+
+    case '0':
+      return;
+
+    default:
+      print('Opção inválida.');
+      return;
+  }
+
+  exibirResultadoFiltro(resultado);
+}
+
+void filtrarPorCategoria() {
+  print('\n========== FILTRAR POR CATEGORIA ==========');
+
+  print('[1] Categorias de Ganhos');
+  print('[2] Categorias de Gastos');
+  print('[0] Voltar');
+
+  stdout.write('Escolha: ');
+  final opcao = stdin.readLineSync() ?? '';
+
+  TipoMovimentacao? tipo;
 
   if (opcao == '1') {
     tipo = TipoMovimentacao.ganho;
   } else if (opcao == '2') {
     tipo = TipoMovimentacao.gasto;
+  } else if (opcao == '0') {
+    return;
   } else {
     print('Opção inválida.');
     return;
   }
 
-  final categorias = financeiro.categoriasDe(tipo);
-  final registros = financeiro.filtrarPorTipo(tipo);
+  final categoria = selecionarCategoria(tipo);
 
-  print('\n========== FILTRAR POR CATEGORIA ==========');
-
-  for (var i = 0; i < categorias.length; i++) {
-    print('[${i + 1}] ${categorias[i]}');
-  }
-
-  final opcaoCompleta = categorias.length + 1;
-
-  print('[$opcaoCompleta] Movimentação Completa');
-  print('[0] Voltar');
-
-  stdout.write('Escolha uma opção: ');
-
-  final escolha = int.tryParse(
-    stdin.readLineSync()?.trim() ?? '',
-  );
-
-  if (escolha == 0) return;
-
-  if (escolha == opcaoCompleta) {
-    if (registros.isEmpty) {
-      print('Nenhuma movimentação encontrada.');
-    } else {
-      for (final item in registros) {
-        imprimirMovimentacao(item);
-      }
-    }
-
+  if (categoria == null) {
     return;
   }
 
-  if (escolha == null ||
-      escolha < 1 ||
-      escolha > categorias.length) {
-    print('Opção inválida.');
-    return;
-  }
+  final resultado = financeiro.filtrarPorCategoria(categoria);
 
-  final categoria = categorias[escolha - 1];
+  exibirResultadoFiltro(resultado);
+}
 
-  final resultado = financeiro
-      .filtrarPorCategoria(categoria)
-      .where((item) => item.tipo == tipo)
-      .toList();
-
+void exibirResultadoFiltro(List<Movimentacao> resultado) {
   if (resultado.isEmpty) {
-    print('Nenhuma movimentação encontrada.');
-  } else {
-    for (final item in resultado) {
-      imprimirMovimentacao(item);
-    }
+    print('\nNenhuma movimentação encontrada.');
+    return;
+  }
+
+  print('\n========== RESULTADO DO FILTRO ==========');
+
+  for (final item in resultado) {
+    exibirMovimentacao(item);
   }
 }
 
-// ==========================================
-// REMOVER MOVIMENTAÇÕES
-// ==========================================
-
 void removerMovimentacao() {
   print('\n========== REMOVER MOVIMENTAÇÃO ==========');
-
   print('[1] Remover Ganho');
   print('[2] Remover Gasto');
   print('[0] Voltar');
 
-  stdout.write('Escolha uma opção: ');
+  stdout.write('Escolha: ');
+  final opcao = stdin.readLineSync() ?? '';
 
-  final opcao = stdin.readLineSync()?.trim();
-
-  if (opcao == '0') return;
-
-  late final TipoMovimentacao tipo;
+  TipoMovimentacao? tipo;
 
   if (opcao == '1') {
     tipo = TipoMovimentacao.ganho;
   } else if (opcao == '2') {
     tipo = TipoMovimentacao.gasto;
+  } else if (opcao == '0') {
+    return;
   } else {
     print('Opção inválida.');
     return;
@@ -497,23 +299,18 @@ void removerMovimentacao() {
   final movimentacoes = financeiro.filtrarPorTipo(tipo);
 
   if (movimentacoes.isEmpty) {
-    print('Nenhuma movimentação disponível.');
+    print('Não há movimentações desse tipo.');
     return;
   }
 
-  print('\nMovimentações disponíveis:');
-
   for (final item in movimentacoes) {
-    imprimirMovimentacaoResumida(item);
+    exibirMovimentacao(item);
   }
 
   stdout.write('\nDigite o ID que deseja remover: ');
+  final id = int.tryParse(stdin.readLineSync() ?? '');
 
-  final id = int.tryParse(
-    stdin.readLineSync()?.trim() ?? '',
-  );
-
-  if (id == null || id <= 0) {
+  if (id == null) {
     print('ID inválido.');
     return;
   }
@@ -523,130 +320,187 @@ void removerMovimentacao() {
   );
 
   if (!pertenceAoTipo) {
-    print('O ID não pertence ao tipo selecionado.');
+    print('ID não encontrado nesse tipo de movimentação.');
     return;
   }
 
-  if (financeiro.remover(id)) {
-    print('Movimentação removida com sucesso!');
+  stdout.write('Confirma a remoção? (s/n): ');
+  final confirmacao = stdin.readLineSync()?.toLowerCase();
+
+  if (confirmacao != 's') {
+    print('Remoção cancelada.');
+    return;
+  }
+
+  final removido = financeiro.remover(id);
+
+  print(
+    removido
+        ? 'Movimentação removida com sucesso!'
+        : 'Não foi possível remover a movimentação.',
+  );
+}
+
+void gerenciarCategorias() {
+  print('\n========== GERENCIAR CATEGORIAS ==========');
+  print('[1] Gerenciar Categorias de Ganhos');
+  print('[2] Gerenciar Categorias de Gastos');
+  print('[0] Voltar');
+
+  stdout.write('Escolha: ');
+  final opcao = stdin.readLineSync() ?? '';
+
+  TipoMovimentacao? tipo;
+
+  if (opcao == '1') {
+    tipo = TipoMovimentacao.ganho;
+  } else if (opcao == '2') {
+    tipo = TipoMovimentacao.gasto;
+  } else if (opcao == '0') {
+    return;
   } else {
-    print('Movimentação não encontrada.');
+    print('Opção inválida.');
+    return;
+  }
+
+  gerenciarCategoriaIndividual(tipo);
+}
+
+void gerenciarCategoriaIndividual(TipoMovimentacao tipo) {
+  final nomeTipo =
+      tipo == TipoMovimentacao.ganho ? 'GANHOS' : 'GASTOS';
+
+  print('\n========== CATEGORIAS DE $nomeTipo ==========');
+
+  final categorias = financeiro.categoriasDe(tipo);
+
+  for (int i = 0; i < categorias.length; i++) {
+    print('[${i + 1}] ${categorias[i]}');
+  }
+
+  print('\n[1] Adicionar Categoria');
+  print('[2] Excluir Categoria');
+  print('[0] Voltar');
+
+  stdout.write('Escolha: ');
+  final opcao = stdin.readLineSync() ?? '';
+
+  if (opcao == '1') {
+    adicionarCategoria(tipo);
+  } else if (opcao == '2') {
+    excluirCategoria(tipo);
+  } else if (opcao == '0') {
+    return;
+  } else {
+    print('Opção inválida.');
   }
 }
 
-// ==========================================
-// CARREGAR RESUMO ASSÍNCRONO
-// ==========================================
+void adicionarCategoria(TipoMovimentacao tipo) {
+  stdout.write('\nDigite o nome da nova categoria: ');
+  final nome = stdin.readLineSync() ?? '';
 
-Future<ResumoFinanceiro> carregarResumo() async {
-  print('Carregando informações financeiras...');
-
-  await Future.delayed(
-    const Duration(seconds: 2),
-  );
-
-  return financeiro.calcularResumo();
+  try {
+    financeiro.adicionarCategoria(tipo, nome);
+    print('Categoria adicionada com sucesso!');
+  } catch (erro) {
+    print('Erro: $erro');
+  }
 }
 
-// ==========================================
-// RESUMO FINANCEIRO
-// ==========================================
+void excluirCategoria(TipoMovimentacao tipo) {
+  final categorias = financeiro.categoriasDe(tipo);
 
-Future<void> consultarResumo() async {
+  if (categorias.isEmpty) {
+    print('Não há categorias disponíveis.');
+    return;
+  }
+
+  print('\nCategorias disponíveis:');
+
+  for (int i = 0; i < categorias.length; i++) {
+    print('[${i + 1}] ${categorias[i]}');
+  }
+
+  print('[0] Cancelar');
+
+  stdout.write('Escolha a categoria que deseja excluir: ');
+  final opcao = int.tryParse(stdin.readLineSync() ?? '');
+
+  if (opcao == 0) {
+    return;
+  }
+
+  if (opcao == null ||
+      opcao < 1 ||
+      opcao > categorias.length) {
+    print('Opção inválida.');
+    return;
+  }
+
+  final categoria = categorias[opcao - 1];
+
+  stdout.write('Confirma a exclusão de "$categoria"? (s/n): ');
+  final confirmacao = stdin.readLineSync()?.toLowerCase();
+
+  if (confirmacao != 's') {
+    print('Exclusão cancelada.');
+    return;
+  }
+
+  try {
+    financeiro.removerCategoria(tipo, categoria);
+    print('Categoria excluída com sucesso!');
+  } catch (erro) {
+    print('Erro: $erro');
+  }
+}
+
+Future<void> exibirResumoFinanceiro() async {
   print('\n========== RESUMO FINANCEIRO ==========');
+  print('Calculando resumo...');
 
-  final resumo = await carregarResumo();
+  await Future.delayed(
+    const Duration(seconds: 1),
+  );
 
-  print('\nTotal de Ganhos: ${formatarReais(resumo.totalGanhos)}');
+  final resumo = financeiro.calcularResumo();
 
-  print('Total de Gastos: ${formatarReais(resumo.totalGastos)}');
+  print('\nTotal de Ganhos: ${formatarMoeda(resumo.totalGanhos)}');
+  print('Total de Gastos: ${formatarMoeda(resumo.totalGastos)}');
 
-  print('------------------------------------------------');
+  print('--------------------------------------');
 
-  print('SALDO FINAL: ${formatarReais(resumo.saldo)}');
+  print('Saldo: ${formatarMoeda(resumo.saldo)}');
 
-  print('\nGASTOS POR CATEGORIA');
+  print('\n========== GASTOS POR CATEGORIA ==========');
 
   if (resumo.gastosPorCategoria.isEmpty) {
     print('Nenhum gasto cadastrado.');
   } else {
     resumo.gastosPorCategoria.forEach((categoria, valor) {
-      print('$categoria: ${formatarReais(valor)}');
+      print('$categoria: ${formatarMoeda(valor)}');
     });
   }
-
-  print('================================================');
 }
 
-// ==========================================
-// SUGESTÕES AO MEU PERFIL
-// ==========================================
+String formatarMoeda(double valor) {
+  final partes = valor.toStringAsFixed(2).split('.');
 
-Future<void> sugestaoAoMeuPerfil() async {
-  print('\n========== SUGESTÕES AO MEU PERFIL ==========');
-
-  final resumo = await carregarResumo();
-
-  print('\nTotal de Ganhos: ${formatarReais(resumo.totalGanhos)}');
-
-  print('Total de Gastos: ${formatarReais(resumo.totalGastos)}');
-
-  print('SALDO FINAL: ${formatarReais(resumo.saldo)}');
-
-  print('------------------------------------------------');
-
-  if (resumo.saldo >= 100) {
-    final investimento = resumo.saldo * 0.30;
-    final reserva = resumo.saldo * 0.20;
-
-    print('Parabéns! Você possui um saldo positivo.');
-
-    print(
-      '30% para investimentos: ${formatarReais(investimento)}',
-    );
-
-    print(
-      '20% para reserva de emergência: ${formatarReais(reserva)}',
-    );
-
-    print(
-      '50% restantes: ${formatarReais(resumo.saldo * 0.50)}',
-    );
-  } else if (resumo.saldo >= 0) {
-    print('Sugestão: procure economizar mais.');
-
-    print('Tente também conseguir uma renda extra.');
-  } else {
-    print('Atenção! Seu saldo está negativo.');
-
-    print('Procure economizar e evitar novos gastos não essenciais.');
-  }
-
-  print('================================================');
-}
-
-// ==========================================
-// FORMATAR VALORES EM REAIS
-// ==========================================
-
-String formatarReais(double valor) {
-  final partes = valor.abs().toStringAsFixed(2).split('.');
-
-  final inteiro = partes[0];
+  String inteiro = partes[0];
+  final decimal = partes[1];
 
   final buffer = StringBuffer();
 
-  for (var i = 0; i < inteiro.length; i++) {
+  for (int i = 0; i < inteiro.length; i++) {
     buffer.write(inteiro[i]);
 
-    final restantes = inteiro.length - i - 1;
+    final posicaoRestante = inteiro.length - i - 1;
 
-    if (restantes > 0 && restantes % 3 == 0) {
+    if (posicaoRestante > 0 && posicaoRestante % 3 == 0) {
       buffer.write('.');
     }
   }
 
-  final sinal = valor < 0 ? '-' : '';
-
-  return '${sinal}R\$ ${buffer.toString()},${partes[1]}';
+  return 'R\$ ${buffer.toString()},$decimal';
 }
