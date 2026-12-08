@@ -15,42 +15,6 @@ Future<void> main() async {
     stdout.write('Escolha uma opção: ');
     opcao = stdin.readLineSync() ?? '';
 
-    switch (opcao) {
-      case '1':
-        cadastrarMovimentacao(TipoMovimentacao.ganho);
-        break;
-
-      case '2':
-        cadastrarMovimentacao(TipoMovimentacao.gasto);
-        break;
-
-      case '3':
-        consultarMovimentacoes();
-        break;
-
-      case '4':
-        filtrarMovimentacoes();
-        break;
-
-      case '5':
-        removerMovimentacao();
-        break;
-
-      case '6':
-        gerenciarCategorias();
-        break;
-
-      case '7':
-        await exibirResumoFinanceiro();
-        break;
-
-      case '0':
-        print('\nEncerrando o programa...');
-        break;
-
-      default:
-        print('\nOpção inválida. Tente novamente.');
-    }
   } while (opcao != '0');
 }
 
@@ -340,7 +304,7 @@ void removerMovimentacao() {
     return;
   }
 
-  stdout.write('Confirma a remoção? (s/n): ');
+  stdout.write('Confirma a remoção? (s=sim, n=não): ');
   final confirmacao = stdin.readLineSync()?.toLowerCase();
 
   if (confirmacao != 's') {
